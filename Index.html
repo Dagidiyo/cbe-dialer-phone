@@ -1,0 +1,1957 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"Phone","short_name":"Phone","display":"standalone","start_url":".","background_color":"#000000","theme_color":"#000000"}' />
+  <title>Phone</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Roboto', Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+      color: #ffffff;
+      overflow: hidden;
+    }
+
+    /* Full Phone Background Screen */
+    .screen {
+      width: 100%;
+      max-width: 430px;
+      height: 100%;
+      margin: 0 auto;
+      background-color: #000000;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 10px 22px 16px;
+      position: relative;
+    }
+
+    /* Invisible Top Pull-Down Zone (No visible bar/pill) */
+    .top-shade-trigger {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 430px;
+      height: 28px;
+      z-index: 220;
+      background: transparent;
+    }
+
+    /* Heads-Up System SMS Notification Pop-up (Slides down automatically) */
+    .heads-up-notif {
+      display: none;
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translate(-50%, -130%);
+      width: calc(100% - 24px);
+      max-width: 396px;
+      background-color: #242529;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 22px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85);
+      z-index: 270;
+      align-items: flex-start;
+      gap: 12px;
+      touch-action: pan-y;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      cursor: pointer;
+    }
+
+    .heads-up-notif.visible {
+      display: flex;
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    .heads-up-notif.dismissing {
+      transform: translate(85%, 0);
+      opacity: 0;
+    }
+
+    /* Pull-down Notification Shade */
+    .notif-shade {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(8, 8, 10, 0.96);
+      z-index: 260;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 16px 14px;
+      max-width: 430px;
+      margin: 0 auto;
+    }
+
+    .notif-shade.open {
+      display: flex;
+    }
+
+    .notif-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    .notif-card {
+      background-color: #262628;
+      border-radius: 22px;
+      padding: 14px 16px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      position: relative;
+      touch-action: pan-y;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      cursor: pointer;
+    }
+
+    .notif-card.dismissing {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+
+    .notif-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background-color: #1a73e8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .notif-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .notif-header {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+
+    .notif-app {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f1f3f4;
+    }
+
+    .notif-time {
+      font-size: 11px;
+      color: #b0b3b8;
+    }
+
+    .notif-body {
+      font-size: 13px;
+      line-height: 1.38;
+      color: #e8eaed;
+      word-wrap: break-word;
+      white-space: pre-line;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .notif-card .notif-body {
+      display: block;
+      -webkit-line-clamp: unset;
+      overflow: visible;
+    }
+
+    .notif-empty {
+      text-align: center;
+      color: #8e9299;
+      font-size: 13px;
+      margin-top: 48px;
+    }
+
+    .shade-footer {
+      text-align: center;
+      padding-top: 10px;
+      font-size: 12px;
+      color: #9aa0a6;
+      letter-spacing: 0.4px;
+    }
+
+    .shade-close-area {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 4px;
+      cursor: pointer;
+    }
+
+    /* Secondary Views (Recents & Contacts) */
+    .tab-view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding-top: 14px;
+      padding-bottom: 10px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .tab-view::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-view.active {
+      display: flex;
+    }
+
+    .search-bar-mock {
+      background-color: #2b2723;
+      border-radius: 26px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #c7beb4;
+      font-size: 14px;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+
+    .search-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .search-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #e6dfd7;
+      font-size: 16px;
+    }
+
+    .section-heading {
+      font-size: 13px;
+      color: #b7aea4;
+      margin: 6px 4px 10px;
+      font-weight: 500;
+    }
+
+    /* Recent Call Row */
+    .recent-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 4px;
+      cursor: pointer;
+    }
+
+    .recent-row:active {
+      background-color: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+    }
+
+    .recent-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .circle-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 500;
+      color: #1a1612;
+      flex-shrink: 0;
+    }
+
+    .recent-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .recent-title-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      color: #f3ede6;
+      font-weight: 400;
+      margin-bottom: 2px;
+    }
+
+    .hd-badge {
+      font-size: 10px;
+      padding: 1px 4px;
+      border: 1px solid #9d948a;
+      border-radius: 3px;
+      color: #b5aba0;
+      line-height: 1.1;
+    }
+
+    .recent-count {
+      font-size: 13px;
+      color: #b5aba0;
+    }
+
+    .recent-sub-line {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      color: #b5aba0;
+    }
+
+    .recent-sub-line.missed {
+      color: #e06c6c;
+    }
+
+    .recent-call-icon {
+      padding: 8px;
+      color: #e6dfd7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Contacts Grouped Card */
+    .contact-group-letter {
+      font-size: 13px;
+      font-weight: 500;
+      color: #c9c0b6;
+      margin: 10px 4px 6px;
+    }
+
+    .contact-group-card {
+      background-color: #171719;
+      border-radius: 22px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .contact-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 11px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+    }
+
+    .contact-row:last-child {
+      border-bottom: none;
+    }
+
+    .contact-row:active {
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .contact-name-text {
+      font-size: 16px;
+      color: #f3ede6;
+      font-weight: 400;
+    }
+
+    /* Dialed Number Display */
+    .display-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 24px;
+    }
+
+    .dialed-number {
+      width: 100%;
+      text-align: center;
+      font-size: 38px;
+      font-weight: 400;
+      letter-spacing: 1.5px;
+      color: #ffffff;
+      min-height: 48px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    /* Keypad Grid matching reference */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px 26px;
+      justify-items: center;
+      margin-bottom: 24px;
+    }
+
+    .key {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background-color: transparent;
+      border: none;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.1s ease, transform 0.06s ease;
+    }
+
+    .key:active {
+      background-color: #1f1f1f;
+      transform: scale(0.96);
+    }
+
+    .key .num {
+      font-size: 31px;
+      font-weight: 400;
+      line-height: 1.1;
+    }
+
+    .key .sub {
+      font-size: 10px;
+      letter-spacing: 1.1px;
+      color: #9e9ea4;
+      margin-top: 2px;
+      height: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .key .sub.plus-sub {
+      font-size: 15px;
+      letter-spacing: 0;
+      margin-top: 0;
+    }
+
+    /* Bottom Call & Backspace Row */
+    .bottom-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      align-items: center;
+      justify-items: center;
+      margin-bottom: 22px;
+    }
+
+    .call-btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background-color: #25c95c;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .call-btn:active {
+      background-color: #1da84b;
+      transform: scale(0.96);
+    }
+
+    .backspace-btn {
+      background: transparent;
+      border: none;
+      color: #b0b0b0;
+      font-size: 22px;
+      padding: 14px;
+      cursor: pointer;
+      visibility: hidden;
+    }
+
+    .backspace-btn.visible {
+      visibility: visible;
+    }
+
+    .backspace-btn:active {
+      color: #ffffff;
+    }
+
+    /* Bottom Navigation Bar */
+    .nav-tabs {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding-top: 8px;
+      font-size: 14px;
+      color: #9e9ea4;
+    }
+
+    .nav-tab {
+      padding-bottom: 6px;
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .nav-tab.active {
+      color: #ffffff;
+      font-weight: 500;
+      border-bottom: 2px solid #ffffff;
+      padding-bottom: 4px;
+    }
+
+    /* USSD Popup Overlay */
+    .ussd-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+
+    .ussd-overlay.active {
+      display: flex;
+    }
+
+    .ussd-modal {
+      width: 100%;
+      max-width: 375px;
+      background-color: #282629;
+      border-radius: 14px;
+      padding: 22px 20px 10px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.95);
+    }
+
+    .ussd-text {
+      font-size: 15px;
+      line-height: 1.46;
+      color: #ffffff;
+      font-weight: 600;
+      margin-bottom: 18px;
+      white-space: pre-line;
+      word-wrap: break-word;
+    }
+
+    .ussd-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1.5px solid #9e9aa3;
+      color: #ffffff;
+      font-size: 16px;
+      padding: 6px 2px;
+      outline: none;
+      margin-bottom: 12px;
+      user-select: text;
+    }
+
+    .ussd-input:focus {
+      border-bottom-color: #6ea8fe;
+    }
+
+    .ussd-actions {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding-top: 2px;
+    }
+
+    .ussd-divider {
+      width: 1px;
+      height: 22px;
+      background-color: #464348;
+    }
+
+    .ussd-btn {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .ussd-btn:active {
+      background-color: rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Invisible Top Pull-Down Zone -->
+  <div id="topShadeTrigger" class="top-shade-trigger"></div>
+
+  <!-- Automatic System SMS Heads-Up Notification -->
+  <div id="headsUpNotif" class="heads-up-notif" title="Swipe right or tap to dismiss">
+    <div class="notif-avatar">CBE</div>
+    <div class="notif-content">
+      <div class="notif-header">
+        <span class="notif-app">CBE</span>
+        <span id="headsUpTime" class="notif-time"></span>
+      </div>
+      <div id="headsUpBody" class="notif-body"></div>
+    </div>
+  </div>
+
+  <!-- Notification Shade Overlay (Revealed on scroll/pull down) -->
+  <div id="notifShade" class="notif-shade">
+    <div id="notifList" class="notif-list"></div>
+
+    <div>
+      <div class="shade-footer">ethio tel | ethio telecom</div>
+      <div id="shadeCloseArea" class="shade-close-area"></div>
+    </div>
+  </div>
+
+  <div id="appScreen" class="screen">
+    <!-- Keypad View -->
+    <div id="keypadView" style="display:flex; flex-direction:column; flex:1; justify-content:flex-end;">
+      <div class="display-area">
+        <div id="dialedNumber" class="dialed-number"></div>
+      </div>
+
+      <div>
+        <div class="keypad">
+          <button class="key" data-val="1">
+            <span class="num">1</span>
+            <span class="sub">
+              <svg width="16" height="10" viewBox="0 0 24 14" fill="none" stroke="#9e9ea4" stroke-width="2.2">
+                <circle cx="5" cy="7" r="4"/>
+                <circle cx="19" cy="7" r="4"/>
+                <line x1="5" y1="11" x2="19" y2="11"/>
+              </svg>
+            </span>
+          </button>
+          <button class="key" data-val="2"><span class="num">2</span><span class="sub">ABC</span></button>
+          <button class="key" data-val="3"><span class="num">3</span><span class="sub">DEF</span></button>
+          <button class="key" data-val="4"><span class="num">4</span><span class="sub">GHI</span></button>
+          <button class="key" data-val="5"><span class="num">5</span><span class="sub">JKL</span></button>
+          <button class="key" data-val="6"><span class="num">6</span><span class="sub">MNO</span></button>
+          <button class="key" data-val="7"><span class="num">7</span><span class="sub">PQRS</span></button>
+          <button class="key" data-val="8"><span class="num">8</span><span class="sub">TUV</span></button>
+          <button class="key" data-val="9"><span class="num">9</span><span class="sub">WXYZ</span></button>
+          <button class="key" data-val="*"><span class="num">*</span><span class="sub"></span></button>
+          <button class="key" data-val="0"><span class="num">0</span><span class="sub plus-sub">+</span></button>
+          <button class="key" data-val="#"><span class="num">#</span><span class="sub"></span></button>
+        </div>
+
+        <div class="bottom-actions">
+          <div></div>
+          <button id="callBtn" class="call-btn" aria-label="Call">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="#ffffff">
+              <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+            </svg>
+          </button>
+          <button id="backspaceBtn" class="backspace-btn" aria-label="Delete">⌫</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recents View -->
+    <div id="recentsView" class="tab-view">
+      <div class="search-bar-mock">
+        <div class="search-bar-left">
+          <span>🔍</span>
+          <span>Search contacts and places</span>
+        </div>
+        <div class="search-bar-right">
+          <span>🎤</span>
+          <span>⋮</span>
+        </div>
+      </div>
+      <div class="section-heading">Older</div>
+      <div id="recentsList"></div>
+    </div>
+
+    <!-- Contacts View -->
+    <div id="contactsView" class="tab-view">
+      <div id="contactsList"></div>
+    </div>
+
+    <div class="nav-tabs">
+      <span id="tabKeypad" class="nav-tab active">Keypad</span>
+      <span id="tabRecents" class="nav-tab">Recents</span>
+      <span id="tabContacts" class="nav-tab">Contacts</span>
+    </div>
+  </div>
+
+  <!-- Multi-Step USSD Popup -->
+  <div id="ussdOverlay" class="ussd-overlay">
+    <div id="ussdModal" class="ussd-modal">
+      <div id="ussdText" class="ussd-text"></div>
+      <input id="ussdInput" class="ussd-input" type="text" autocomplete="off" />
+      <div class="ussd-actions">
+        <button id="cancelBtn" class="ussd-btn" type="button">Cancel</button>
+        <span class="ussd-divider"></span>
+        <button id="sendBtn" class="ussd-btn" type="button">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const dialedNumberEl = document.getElementById("dialedNumber");
+    const backspaceBtn = document.getElementById("backspaceBtn");
+    const callBtn = document.getElementById("callBtn");
+    const ussdOverlay = document.getElementById("ussdOverlay");
+    const ussdModal = document.getElementById("ussdModal");
+    const ussdTextEl = document.getElementById("ussdText");
+    const ussdInput = document.getElementById("ussdInput");
+    const cancelBtn = document.getElementById("cancelBtn");
+    const sendBtn = document.getElementById("sendBtn");
+
+    const topShadeTrigger = document.getElementById("topShadeTrigger");
+    const headsUpNotif = document.getElementById("headsUpNotif");
+    const headsUpTime = document.getElementById("headsUpTime");
+    const headsUpBody = document.getElementById("headsUpBody");
+    const notifShade = document.getElementById("notifShade");
+    const notifListEl = document.getElementById("notifList");
+    const shadeCloseArea = document.getElementById("shadeCloseArea");
+
+    const keypadView = document.getElementById("keypadView");
+    const recentsView = document.getElementById("recentsView");
+    const contactsView = document.getElementById("contactsView");
+    const recentsListEl = document.getElementById("recentsList");
+    const contactsListEl = document.getElementById("contactsList");
+
+    const tabKeypad = document.getElementById("tabKeypad");
+    const tabRecents = document.getElementById("tabRecents");
+    const tabContacts = document.getElementById("tabContacts");
+
+    const REQUIRED_USSD_CODE = "*889#";
+    const REQUIRED_LOGIN_PIN = "3425";
+    const INITIAL_BALANCE = 431;
+    const SERVICE_FEE = 0.61;
+    const PAGE_SIZE = 5;
+    const BALANCE_STORAGE_KEY = "cbe_ussd_current_balance_v13";
+    const TX_STORAGE_KEY = "cbe_ussd_recorded_transactions_v13";
+    const SMS_STORAGE_KEY = "cbe_ussd_sms_messages_v13";
+
+    let headsUpTimer = null;
+
+    const recentEntries = [
+      {
+        label: "M",
+        number: "0911000001",
+        avatarBg: "#e88b3c",
+        avatarType: "letter",
+        hd: true,
+        count: "(10)",
+        direction: "incoming",
+        detail: "Home • 6 May 2021",
+        missed: false
+      },
+      {
+        label: "M",
+        number: "0911000002",
+        avatarBg: "#e88b3c",
+        avatarType: "letter",
+        hd: false,
+        count: "",
+        direction: "outgoing",
+        detail: "Home • 1 May 2021",
+        missed: false
+      },
+      {
+        label: "07",
+        number: "0700000007",
+        avatarBg: "#4aa3e8",
+        avatarType: "person",
+        hd: false,
+        count: "",
+        direction: "missed",
+        detail: "United Kingdom • 13 Apr 2021",
+        missed: true
+      },
+      {
+        label: "01",
+        number: "0100000001",
+        avatarBg: "#e26d5c",
+        avatarType: "person",
+        hd: false,
+        count: "",
+        direction: "incoming",
+        detail: "8 Apr 2021",
+        missed: false
+      },
+      {
+        label: "Mom",
+        number: "0911000003",
+        avatarBg: "#e26d5c",
+        avatarType: "letter",
+        hd: false,
+        count: "",
+        direction: "incoming",
+        detail: "Home • 6 Apr 2021",
+        missed: false
+      },
+      {
+        label: "03",
+        number: "0300000003",
+        avatarBg: "#e264b5",
+        avatarType: "person",
+        hd: false,
+        count: "",
+        direction: "outgoing",
+        detail: "2 Apr 2021",
+        missed: false
+      },
+      {
+        label: "07",
+        number: "0700000008",
+        avatarBg: "#e88b3c",
+        avatarType: "person",
+        hd: false,
+        count: "",
+        direction: "missed",
+        detail: "United Kingdom • 31 Mar 2021",
+        missed: true
+      }
+    ];
+
+    const contactGroups = [
+      {
+        letter: "B",
+        items: [
+          { name: "Babity", number: "0911100001", bg: "#5ba4e5" },
+          { name: "Beki Cla", number: "0911100002", bg: "#9aa5e8" },
+          { name: "Binyam", number: "0911100003", bg: "#89c4f4" },
+          { name: "Bire Migb", number: "0911100004", bg: "#7fc8a9" },
+          { name: "Biscute", number: "0911100005", bg: "#8ca0e8" },
+          { name: "Bisrat", number: "0911100006", bg: "#eb9f82" }
+        ]
+      },
+      {
+        letter: "D",
+        items: [
+          { name: "Dave", number: "0911200001", bg: "#e996b5" }
+        ]
+      },
+      {
+        letter: "F",
+        items: [
+          { name: "Feysa Cla", number: "0911300001", bg: "#9aa5e8" },
+          { name: "Fkre class", number: "0911300002", bg: "#8ca0e8" },
+          { name: "Ft", number: "0911300003", bg: "#b59ae8" }
+        ]
+      },
+      {
+        letter: "H",
+        items: [
+          { name: "Haro Logistics", number: "0911400001", bg: "#89c4f4" },
+          { name: "Harout", number: "0911400002", bg: "#9aa5e8" }
+        ]
+      }
+    ];
+
+    function loadPersistedBalance() {
+      try {
+        const raw = localStorage.getItem(BALANCE_STORAGE_KEY);
+        if (raw !== null) {
+          const parsed = parseFloat(raw);
+          if (Number.isFinite(parsed) && parsed >= 0) {
+            return Number(parsed.toFixed(2));
+          }
+        }
+      } catch (e) {}
+      return INITIAL_BALANCE;
+    }
+
+    function savePersistedBalance(bal) {
+      try {
+        localStorage.setItem(BALANCE_STORAGE_KEY, String(Number(bal).toFixed(2)));
+      } catch (e) {}
+    }
+
+    function formatBalanceDisplay(bal) {
+      const num = Number(bal);
+      if (!Number.isFinite(num)) return INITIAL_BALANCE.toFixed(2);
+      return num.toFixed(2);
+    }
+
+    function getRuntimeDateParts() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, "0");
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dNoZero = String(now.getDate());
+      const mNoZero = String(now.getMonth() + 1);
+      const yyyy = String(now.getFullYear());
+      const hh24 = now.getHours();
+      const min = String(now.getMinutes()).padStart(2, "0");
+      const ampm = hh24 >= 12 ? "PM" : "AM";
+      const h12NoZero = String(hh24 % 12 || 12);
+      const normalClock = `${h12NoZero}:${min}`;
+      const dayOfYear = Math.floor(
+        (now - new Date(now.getFullYear(), 0, 0)) / 86400000
+      );
+      return {
+        formatted: `${dd}/${mm}/${yyyy}`,
+        short: `${dNoZero}/${mNoZero}`,
+        isoDateTime: `${yyyy}-${mm}-${dd} ${normalClock}`,
+        timeOnly: `${normalClock} ${ampm}`,
+        dateKey: `${yyyy}-${mm}-${dd}`,
+        dayOfYear: String(dayOfYear).padStart(3, "0")
+      };
+    }
+
+    function getDailyTransactionCode() {
+      const { dateKey, dayOfYear } = getRuntimeDateParts();
+      const now = new Date();
+      const yearLastDigit = String(now.getFullYear()).slice(-1);
+      const prefixDigits = `${yearLastDigit}${dayOfYear}`;
+
+      const storageKey = `cbe_daily_tx_${dateKey}`;
+      let dailyCode = "";
+      try {
+        dailyCode = localStorage.getItem(storageKey) || "";
+      } catch (e) {
+        dailyCode = "";
+      }
+
+      if (!dailyCode) {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let seed = 0;
+        for (let i = 0; i < dateKey.length; i++) {
+          seed = (seed * 131 + dateKey.charCodeAt(i)) % 1000000007;
+        }
+        let suffix = "";
+        for (let j = 0; j < 6; j++) {
+          seed = (seed * 1664525 + 1013904223 + j * 97) % 4294967296;
+          suffix += chars[seed % chars.length];
+        }
+        dailyCode = `FT${prefixDigits}${suffix}`;
+        try {
+          localStorage.setItem(storageKey, dailyCode);
+        } catch (e) {}
+      }
+
+      return dailyCode;
+    }
+
+    function loadRecordedTransactions() {
+      try {
+        const raw = localStorage.getItem(TX_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function saveRecordedTransactions(list) {
+      try {
+        localStorage.setItem(TX_STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function loadSmsMessages() {
+      try {
+        const raw = localStorage.getItem(SMS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function saveSmsMessages(list) {
+      try {
+        localStorage.setItem(SMS_STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function dismissHeadsUpNow(removeLatest = false) {
+      if (headsUpTimer) {
+        clearTimeout(headsUpTimer);
+        headsUpTimer = null;
+      }
+      headsUpNotif.classList.add("dismissing");
+      setTimeout(() => {
+        headsUpNotif.classList.remove("visible", "dismissing");
+        headsUpNotif.style.transform = "";
+        headsUpNotif.style.opacity = "";
+        if (removeLatest) {
+          const msgs = loadSmsMessages();
+          if (msgs.length > 0) {
+            msgs.shift();
+            saveSmsMessages(msgs);
+            renderNotificationShade();
+          }
+        }
+      }, 200);
+    }
+
+    function showHeadsUpNotification(timeStr, bodyStr) {
+      if (headsUpTimer) {
+        clearTimeout(headsUpTimer);
+        headsUpTimer = null;
+      }
+      headsUpNotif.classList.remove("dismissing");
+      headsUpNotif.style.transform = "";
+      headsUpNotif.style.opacity = "";
+      headsUpTime.textContent = timeStr;
+      headsUpBody.textContent = bodyStr;
+      headsUpNotif.classList.add("visible");
+
+      headsUpTimer = setTimeout(() => {
+        dismissHeadsUpNow(false);
+      }, 6500);
+    }
+
+    let huStartX = 0;
+    let huCurrentX = 0;
+    let huDragging = false;
+
+    headsUpNotif.addEventListener("touchstart", (e) => {
+      huStartX = e.touches[0].clientX;
+      huCurrentX = huStartX;
+      huDragging = true;
+      headsUpNotif.style.transition = "none";
+    });
+
+    headsUpNotif.addEventListener("touchmove", (e) => {
+      if (!huDragging) return;
+      huCurrentX = e.touches[0].clientX;
+      const dx = Math.max(0, huCurrentX - huStartX);
+      headsUpNotif.style.transform = `translate(${dx}px, 0)`;
+      headsUpNotif.style.opacity = String(Math.max(0.15, 1 - dx / 210));
+    });
+
+    headsUpNotif.addEventListener("touchend", () => {
+      if (!huDragging) return;
+      huDragging = false;
+      const dx = huCurrentX - huStartX;
+      headsUpNotif.style.transition = "transform 0.2s ease, opacity 0.2s ease";
+      if (dx > 60) {
+        dismissHeadsUpNow(true);
+      } else {
+        headsUpNotif.style.transform = "translate(-50%, 0)";
+        headsUpNotif.style.opacity = "1";
+      }
+    });
+
+    headsUpNotif.addEventListener("click", () => {
+      dismissHeadsUpNow(true);
+    });
+
+    function renderNotificationShade() {
+      const msgs = loadSmsMessages();
+      if (!msgs.length) {
+        notifListEl.innerHTML = '<div class="notif-empty">No notifications</div>';
+        return;
+      }
+
+      notifListEl.innerHTML = msgs
+        .map(
+          (m, idx) => `
+          <div class="notif-card" data-idx="${idx}" title="Swipe right or tap to dismiss">
+            <div class="notif-avatar">CBE</div>
+            <div class="notif-content">
+              <div class="notif-header">
+                <span class="notif-app">CBE</span>
+                <span class="notif-time">${m.time}</span>
+              </div>
+              <div class="notif-body">${m.body}</div>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      notifListEl.querySelectorAll(".notif-card").forEach((card) => {
+        let startX = 0;
+        let currentX = 0;
+        let dragging = false;
+
+        const dismissCard = () => {
+          const idx = Number(card.getAttribute("data-idx"));
+          card.classList.add("dismissing");
+          setTimeout(() => {
+            const current = loadSmsMessages();
+            current.splice(idx, 1);
+            saveSmsMessages(current);
+            renderNotificationShade();
+          }, 180);
+        };
+
+        card.addEventListener("touchstart", (e) => {
+          startX = e.touches[0].clientX;
+          currentX = startX;
+          dragging = true;
+          card.style.transition = "none";
+        });
+
+        card.addEventListener("touchmove", (e) => {
+          if (!dragging) return;
+          currentX = e.touches[0].clientX;
+          const dx = Math.max(0, currentX - startX);
+          card.style.transform = `translateX(${dx}px)`;
+          card.style.opacity = String(Math.max(0.15, 1 - dx / 220));
+        });
+
+        card.addEventListener("touchend", () => {
+          if (!dragging) return;
+          dragging = false;
+          const dx = currentX - startX;
+          card.style.transition = "transform 0.2s ease, opacity 0.2s ease";
+          if (dx > 65) {
+            dismissCard();
+          } else {
+            card.style.transform = "translateX(0px)";
+            card.style.opacity = "1";
+          }
+        });
+
+        card.addEventListener("click", () => {
+          dismissCard();
+        });
+      });
+    }
+
+    function openNotificationShade() {
+      dismissHeadsUpNow(false);
+      renderNotificationShade();
+      notifShade.classList.add("open");
+    }
+
+    function closeNotificationShade() {
+      notifShade.classList.remove("open");
+    }
+
+    let pullStartY = 0;
+    let pullTracking = false;
+
+    document.addEventListener("touchstart", (e) => {
+      if (ussdOverlay.classList.contains("active") || notifShade.classList.contains("open")) return;
+      if (e.touches[0].clientY <= 44) {
+        pullStartY = e.touches[0].clientY;
+        pullTracking = true;
+      }
+    });
+
+    document.addEventListener("touchmove", (e) => {
+      if (!pullTracking) return;
+      if (e.touches[0].clientY - pullStartY > 36) {
+        pullTracking = false;
+        openNotificationShade();
+      }
+    });
+
+    document.addEventListener("touchend", () => {
+      pullTracking = false;
+    });
+
+    topShadeTrigger.addEventListener("click", () => {
+      openNotificationShade();
+    });
+
+    shadeCloseArea.addEventListener("click", () => {
+      closeNotificationShade();
+    });
+
+    function triggerSimulatedCall(dialTarget) {
+      enterFullScreen();
+      closeNotificationShade();
+
+      currentDial = "";
+      updateDialDisplay();
+
+      if (dialTarget !== REQUIRED_USSD_CODE) {
+        return;
+      }
+
+      sessionData.loginPin = "";
+      sessionData.menuChoice = "";
+      sessionData.accountChoice = "";
+      sessionData.recipientAccount = "";
+      sessionData.recipientName = "";
+      sessionData.amount = "";
+      sessionData.reason = "";
+      sessionData.payPin = "";
+      sessionData.txPageIndex = 0;
+      sessionData.selectedTxGlobalIndex = 0;
+      sessionData.balance = loadPersistedBalance();
+
+      renderStep("PIN_LOGIN");
+    }
+
+    function personSvgIcon() {
+      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="#1a1612"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>`;
+    }
+
+    function directionArrowIcon(dir) {
+      if (dir === "incoming") {
+        return `<span style="color:#b5aba0;font-size:13px;">↙</span>`;
+      }
+      if (dir === "outgoing") {
+        return `<span style="color:#b5aba0;font-size:13px;">↗</span>`;
+      }
+      return `<span style="color:#e06c6c;font-size:13px;">↙</span>`;
+    }
+
+    function phoneOutlineIcon() {
+      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e6dfd7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
+    }
+
+    function renderRecentsList() {
+      recentsListEl.innerHTML = recentEntries
+        .map(
+          (item, idx) => `
+          <div class="recent-row" data-rec-idx="${idx}">
+            <div class="recent-left">
+              <div class="circle-avatar" style="background-color:${item.avatarBg};">
+                ${item.avatarType === "person" ? personSvgIcon() : item.label}
+              </div>
+              <div class="recent-info">
+                <div class="recent-title-line">
+                  <span>${item.label}</span>
+                  ${item.hd ? '<span class="hd-badge">HD</span>' : ""}
+                  ${item.count ? `<span class="recent-count">${item.count}</span>` : ""}
+                </div>
+                <div class="recent-sub-line ${item.missed ? "missed" : ""}">
+                  ${directionArrowIcon(item.direction)}
+                  <span>${item.detail}</span>
+                </div>
+              </div>
+            </div>
+            <div class="recent-call-icon" title="Call">
+              ${phoneOutlineIcon()}
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      recentsListEl.querySelectorAll(".recent-row").forEach((row) => {
+        row.addEventListener("click", () => {
+          const idx = Number(row.getAttribute("data-rec-idx"));
+          const entry = recentEntries[idx];
+          triggerSimulatedCall(entry ? entry.number : "");
+        });
+      });
+    }
+
+    function renderContactsList() {
+      contactsListEl.innerHTML = contactGroups
+        .map(
+          (grp) => `
+          <div class="contact-group-letter">${grp.letter}</div>
+          <div class="contact-group-card">
+            ${grp.items
+              .map(
+                (c) => `
+              <div class="contact-row" data-dial="${c.number}">
+                <div class="circle-avatar" style="background-color:${c.bg};">${grp.letter}</div>
+                <span class="contact-name-text">${c.name}</span>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        `
+        )
+        .join("");
+
+      contactsListEl.querySelectorAll(".contact-row").forEach((row) => {
+        row.addEventListener("click", () => {
+          const num = row.getAttribute("data-dial") || "";
+          triggerSimulatedCall(num);
+        });
+      });
+    }
+
+    function recordCompletedMessage(msgText) {
+      const { timeOnly } = getRuntimeDateParts();
+      const msgs = loadSmsMessages();
+      msgs.unshift({
+        time: timeOnly,
+        body: msgText
+      });
+      saveSmsMessages(msgs);
+      renderNotificationShade();
+      showHeadsUpNotification(timeOnly, msgText);
+    }
+
+    function switchTab(tabName) {
+      tabKeypad.classList.remove("active");
+      tabRecents.classList.remove("active");
+      tabContacts.classList.remove("active");
+
+      keypadView.style.display = "none";
+      recentsView.classList.remove("active");
+      contactsView.classList.remove("active");
+
+      if (tabName === "recents") {
+        tabRecents.classList.add("active");
+        recentsView.classList.add("active");
+        renderRecentsList();
+      } else if (tabName === "contacts") {
+        tabContacts.classList.add("active");
+        contactsView.classList.add("active");
+        renderContactsList();
+      } else {
+        tabKeypad.classList.add("active");
+        keypadView.style.display = "flex";
+      }
+    }
+
+    tabKeypad.addEventListener("click", () => switchTab("keypad"));
+    tabRecents.addEventListener("click", () => switchTab("recents"));
+    tabContacts.addEventListener("click", () => switchTab("contacts"));
+
+    function addCompletedTransactionToLog(amtRaw, reasonRaw, accName, accShort, txCode) {
+      const { short, isoDateTime } = getRuntimeDateParts();
+      const numericAmt = parseFloat(amtRaw);
+      const safeAmt = Number.isFinite(numericAmt) && numericAmt > 0 ? numericAmt : 1;
+      const totalDebited = (safeAmt + SERVICE_FEE).toFixed(2);
+      const displayAmt = safeAmt.toFixed(1);
+      const rsn = reasonRaw || "1";
+
+      const newEntry = {
+        shortLine: `-${displayAmt} on ${short}`,
+        amountText: `-${totalDebited} ETB`,
+        about: rsn,
+        partyLine: `From Dagmawi Alemu Demissie to ${accName}-${accShort}`,
+        date: isoDateTime,
+        refCode: txCode
+      };
+
+      const existing = loadRecordedTransactions();
+      existing.unshift(newEntry);
+      saveRecordedTransactions(existing);
+    }
+
+    function getAllTransactionsData() {
+      const { isoDateTime } = getRuntimeDateParts();
+      const recorded = loadRecordedTransactions();
+
+      const baseDefault = [
+        {
+          shortLine: "-100.0 on 1/12",
+          amountText: "-100.00 ETB",
+          about: "1",
+          partyLine: "From Dagmawi Alemu Demissie to Zelalem Regasa Gudeta",
+          date: isoDateTime
+        },
+        {
+          shortLine: "-100.0 on 1/12",
+          amountText: "-100.00 ETB",
+          about: "1",
+          partyLine: "From Dagmawi Alemu Demissie to Zelalem Regasa Gudeta",
+          date: isoDateTime
+        },
+        {
+          shortLine: "-60.0 on 1/12",
+          amountText: "-60.00 ETB",
+          about: "1",
+          partyLine: "From Dagmawi Alemu Demissie to Zelalem Regasa Gudeta",
+          date: isoDateTime
+        },
+        {
+          shortLine: "+500.0 on 30/11",
+          amountText: "+500.00 ETB",
+          about: "1",
+          partyLine: "From Zelalem Regasa Gudeta to Dagmawi Alemu Demissie",
+          date: isoDateTime
+        },
+        {
+          shortLine: "-25.0 on 29/11",
+          amountText: "-25.00 ETB",
+          about: "1",
+          partyLine: "From Dagmawi Alemu Demissie to Muluken Asefa Ayalew",
+          date: isoDateTime
+        },
+        {
+          shortLine: "+25.0 on 29/11",
+          amountText: "+25.00 ETB",
+          about: "1",
+          partyLine: "From Zelalem Regasa Gudeta to Dagmawi Alemu Demissie",
+          date: isoDateTime
+        },
+        {
+          shortLine: "-5.0 on 28/11",
+          amountText: "-5.00 ETB",
+          about: "1",
+          partyLine: "From Dagmawi Alemu Demissie to Zelalem Regasa Gudeta",
+          date: isoDateTime
+        },
+        {
+          shortLine: "-7.0 on 28/11",
+          amountText: "-7.00 ETB",
+          about: "1",
+          partyLine: "From Dagmawi Alemu Demissie to Zelalem Regasa Gudeta",
+          date: isoDateTime
+        },
+        {
+          shortLine: "-1.0 on 28/11",
+          amountText: "-1.00 ETB",
+          about: "1",
+          partyLine: "From Dagmawi Alemu Demissie to Muluken Asefa Ayalew",
+          date: isoDateTime
+        },
+        {
+          shortLine: "-50.0 on 28/11",
+          amountText: "-50.00 ETB",
+          about: "1",
+          partyLine: "From Dagmawi Alemu Demissie to Zelalem Regasa Gudeta",
+          date: isoDateTime
+        },
+        {
+          shortLine: "+24.0 on 28/11",
+          amountText: "+24.00 ETB",
+          about: "1",
+          partyLine: "From Zelalem Regasa Gudeta to Dagmawi Alemu Demissie",
+          date: isoDateTime
+        },
+        {
+          shortLine: "+26.0 on 28/11",
+          amountText: "+26.00 ETB",
+          about: "1",
+          partyLine: "From Zelalem Regasa Gudeta to Dagmawi Alemu Demissie",
+          date: isoDateTime
+        },
+        {
+          shortLine: "-15.0 on 27/11",
+          amountText: "-15.00 ETB",
+          about: "1",
+          partyLine: "From Dagmawi Alemu Demissie to Zelalem Regasa Gudeta",
+          date: isoDateTime
+        },
+        {
+          shortLine: "+26.0 on 27/11",
+          amountText: "+26.00 ETB",
+          about: "1",
+          partyLine: "From Zelalem Regasa Gudeta to Dagmawi Alemu Demissie",
+          date: isoDateTime
+        },
+        {
+          shortLine: "+20.0 on 26/11",
+          amountText: "+20.00 ETB",
+          about: "1",
+          partyLine: "From Zelalem Regasa Gudeta to Dagmawi Alemu Demissie",
+          date: isoDateTime
+        }
+      ];
+
+      const combined = [...recorded, ...baseDefault];
+      return combined;
+    }
+
+    const knownAccounts = {
+      "1000479797807": "Zelalem Regasa Gudeta",
+      "7807": "Zelalem Regasa Gudeta",
+      "1000276440865": "Meskerem Tezera Birhanu",
+      "0865": "Meskerem Tezera Birhanu",
+      "1000373366297": "Muluken Asefa Ayalew",
+      "6297": "Muluken Asefa Ayalew"
+    };
+
+    const generatedNames = [
+      "Abel Tesfaye Alemu",
+      "Kidist Hailemariam Girma",
+      "Dawit Mekonnen Assefa",
+      "Meron Worku Dibaba",
+      "Yohannes Gebrehiwot Kassa",
+      "Tigist Mengistu Wolde"
+    ];
+
+    let currentDial = "";
+    let currentStep = null;
+
+    const sessionData = {
+      loginPin: "",
+      menuChoice: "",
+      accountChoice: "",
+      recipientAccount: "",
+      recipientName: "",
+      amount: "",
+      reason: "",
+      payPin: "",
+      txPageIndex: 0,
+      selectedTxGlobalIndex: 0,
+      balance: loadPersistedBalance()
+    };
+
+    function resolveAccountName(accInput) {
+      const cleaned = (accInput || "").trim();
+      if (!cleaned) {
+        return "Zelalem Regasa Gudeta";
+      }
+      if (knownAccounts[cleaned]) {
+        return knownAccounts[cleaned];
+      }
+      let hash = 0;
+      for (let i = 0; i < cleaned.length; i++) {
+        hash = (hash * 31 + cleaned.charCodeAt(i)) % generatedNames.length;
+      }
+      return generatedNames[hash];
+    }
+
+    function shortAccountSuffix(accInput) {
+      const cleaned = (accInput || "7807").trim();
+      return cleaned.length > 4 ? cleaned.slice(-4) : cleaned;
+    }
+
+    function getTransferAmountParts() {
+      const amtStr = (sessionData.amount || "1").trim();
+      const numericAmt = parseFloat(amtStr);
+      const safeNum = Number.isFinite(numericAmt) && numericAmt > 0 ? numericAmt : 1;
+      const completedAmountWithFee = (safeNum + SERVICE_FEE).toFixed(2);
+      const currentBalanceFormatted = Number(sessionData.balance).toFixed(2);
+      return {
+        completedAmountWithFee,
+        currentBalanceFormatted
+      };
+    }
+
+    function buildCompletedUssdText() {
+      const rsn = sessionData.reason || "1";
+      const accNum = sessionData.recipientAccount || "1000479797807";
+      const accName = sessionData.recipientName || resolveAccountName(accNum);
+      const accShort = shortAccountSuffix(accNum);
+      const { formatted: runtimeDate } = getRuntimeDateParts();
+      const dailyTxCode = getDailyTransactionCode();
+      const { completedAmountWithFee } = getTransferAmountParts();
+
+      return `Completed ETB${completedAmountWithFee} transfer From Dagmawi Alemu Demissie to ${accName}-${accShort}. To ${rsn} on ${runtimeDate} ${dailyTxCode} Service Charge\n#:Next`;
+    }
+
+    function buildCompletedSmsText() {
+      const accNum = sessionData.recipientAccount || "1000479797807";
+      const accName = sessionData.recipientName || resolveAccountName(accNum);
+      const accShort = shortAccountSuffix(accNum);
+      const { formatted: runtimeDate, timeOnly } = getRuntimeDateParts();
+      const dailyTxCode = getDailyTransactionCode();
+      const { completedAmountWithFee, currentBalanceFormatted } = getTransferAmountParts();
+
+      return `Dear Dagmawi Alemu Demissie You have successfully transferred ETB ${completedAmountWithFee} from account 1********8464 to account 1********${accShort} (${accName}). Service charge of ETB 0.50 and VAT(15%) of ETB 0.08 and Disaster Recovery(5%) of 0.03 with total of ETB ${completedAmountWithFee} on ${runtimeDate} ${timeOnly} (${dailyTxCode}). Your current balance is ETB ${currentBalanceFormatted}. Thanks for using CBE!`;
+    }
+
+    function enterFullScreen() {
+      const elem = document.documentElement;
+      if (!document.fullscreenElement && elem.requestFullscreen) {
+        elem.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+      }
+    }
+
+    document.body.addEventListener("touchstart", enterFullScreen, { once: true });
+    document.body.addEventListener("click", enterFullScreen, { once: true });
+
+    function updateDialDisplay() {
+      dialedNumberEl.textContent = currentDial;
+      backspaceBtn.classList.toggle("visible", currentDial.length > 0);
+    }
+
+    document.querySelectorAll(".key").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        enterFullScreen();
+        currentDial += btn.getAttribute("data-val");
+        updateDialDisplay();
+      });
+    });
+
+    backspaceBtn.addEventListener("click", () => {
+      currentDial = currentDial.slice(0, -1);
+      updateDialDisplay();
+    });
+
+    function renderStep(stepName, customPrompt = "") {
+      currentStep = stepName;
+      ussdInput.value = "";
+
+      const accNum = sessionData.recipientAccount || "1000479797807";
+      const accName = sessionData.recipientName || resolveAccountName(accNum);
+      const accShort = shortAccountSuffix(accNum);
+      const combined = getAllTransactionsData();
+      const balanceText = formatBalanceDisplay(sessionData.balance);
+
+      if (stepName === "PIN_LOGIN") {
+        ussdTextEl.textContent = customPrompt ||
+          "Welcome to CBE Mobile Banking.\nPlease enter your PIN to login:";
+        ussdInput.type = "password";
+      } else if (stepName === "MAIN_MENU") {
+        ussdTextEl.textContent =
+          "1:My Account\n2:Transfer to CBE Account\n3:Beneficiary\n4:Own Account Transfer\n5:CBE Fast Loan\n6:ATM Cash Out\n7:Airtime\n8:Other Transfers\n9:CBEBirr\n10:Next";
+        ussdInput.type = "text";
+      } else if (stepName === "NEXT_MENU") {
+        ussdTextEl.textContent =
+          "1:Bills & Utilities\n2:Travel\n3:Shopping\n4:Government Services\n5:Subscriptions\n6:Pay for\n7:Donation\n8:Tax Payment\n9:My Service\n10:Back";
+        ussdInput.type = "text";
+      } else if (stepName === "BENEFICIARY_MENU") {
+        ussdTextEl.textContent =
+          "1:Pay to Beneficiary\n2:Manage Beneficiaries\n3:Back";
+        ussdInput.type = "text";
+      } else if (stepName === "MANAGE_BENEFICIARIES") {
+        ussdTextEl.textContent =
+          "Beneficiaries:\n1:Zelalem Regasa Gudeta (7807)\n2:Meskerem Tezera Birhanu (0865)\n3:Muluken Asefa Ayalew (6297)\n0:Back";
+        ussdInput.type = "text";
+      } else if (stepName === "FAST_LOAN_MENU") {
+        ussdTextEl.textContent =
+          "1:Fast Loan\n2:Back";
+        ussdInput.type = "text";
+      } else if (stepName === "ATM_CASH_OUT_MENU") {
+        ussdTextEl.textContent =
+          "1:Initiate\n2:History\n3:Back";
+        ussdInput.type = "text";
+      } else if (stepName === "ATM_HISTORY") {
+        ussdTextEl.textContent =
+          "ATM Cash Out History\nNo recent ATM cash out.\n1:Back";
+        ussdInput.type = "text";
+      } else if (stepName === "AIRTIME_MENU") {
+        ussdTextEl.textContent =
+          "1:Ethio telecom Topup\n2:Safaricom Topup\n3:Back";
+        ussdInput.type = "text";
+      } else if (stepName === "OTHER_TRANSFERS_MENU") {
+        ussdTextEl.textContent =
+          "1:Wallet\n2:SACCO\n3:Transfer to Other Banks\n4:Back";
+        ussdInput.type = "text";
+      } else if (stepName === "CBEBIRR_MENU") {
+        ussdTextEl.textContent =
+          "1:Transfer to own CBEBirr wallet\n2:Transfer to other CBEBirr wallet\n3:Transfer to CBEBirr Agent\n4:Back";
+        ussdInput.type = "text";
+      } else if (stepName === "MY_ACCOUNT_SELECT") {
+        ussdTextEl.textContent =
+          "Select Account\n1:Saving Account-8464\n2:Back";
+        ussdInput.type = "text";
+      } else if (stepName === "MY_ACCOUNT_SUMMARY") {
+        const maxPage = Math.max(0, Math.ceil(combined.length / PAGE_SIZE) - 1);
+        const pageIdx = Math.min(Math.max(0, sessionData.txPageIndex), maxPage);
+        sessionData.txPageIndex = pageIdx;
+        const start = pageIdx * PAGE_SIZE;
+        const pageItems = combined.slice(start, start + PAGE_SIZE);
+        const txLines = pageItems
+          .map((item, idx) => `${idx + 1}:${item.shortLine}`)
+          .join("\n");
+        const backNum = pageItems.length + 1;
+        const nextNum = pageItems.length + 2;
+        ussdTextEl.textContent =
+          `Dagmawi Alemu\nAvailable Balance is ETB ${balanceText}\nTransactions\n${txLines}\n${backNum}:Back\n${nextNum}:Next`;
+        ussdInput.type = "text";
+      } else if (stepName === "TX_DETAIL") {
+        const tx = combined[sessionData.selectedTxGlobalIndex] || combined[0];
+        ussdTextEl.textContent =
+          `Amount:${tx.amountText}\nAbout Payment: ${tx.about}\n${tx.partyLine}\nOn Date:${tx.date}\n1:Back`;
+        ussdInput.type = "text";
+      } else if (stepName === "FROM_ACCOUNT") {
+        ussdTextEl.textContent =
+          "Transfer from CBE Account\n1:Saving Account-8464\n2:Back";
+        ussdInput.type = "text";
+      } else if (stepName === "ENTER_RECIPIENT") {
+        ussdTextEl.textContent =
+          "Please enter Phone OR account you want to transfer";
+        ussdInput.type = "text";
+      } else if (stepName === "ENTER_AMOUNT") {
+        ussdTextEl.textContent =
+          `Dagmawi Alemu Demissie ETB Saving Account-8464 to ${accName} ETB Saving Ac-${accShort}\nEnter Amount`;
+        ussdInput.type = "text";
+      } else if (stepName === "ENTER_REASON") {
+        const amt = sessionData.amount || "1";
+        ussdTextEl.textContent =
+          `Dagmawi Alemu Demissie ETB Saving Account 8464 to ${accName} ETB Saving Ac ${accShort}\nAmount:${amt}\nEnter Reason`;
+        ussdInput.type = "text";
+      } else if (stepName === "ENTER_PAY_PIN") {
+        const amt = sessionData.amount || "1";
+        const rsn = sessionData.reason || "1";
+        ussdTextEl.textContent = customPrompt ||
+          `Dagmawi Alemu Demissie ETB Saving Account 8464 to ${accName} ETB Saving Ac ${accShort}\nAmount:${amt}\nRemark:${rsn}\n\nEnter PIN to pay`;
+        ussdInput.type = "password";
+      } else if (stepName === "COMPLETED") {
+        ussdTextEl.textContent = buildCompletedUssdText();
+        ussdInput.type = "text";
+      } else if (stepName === "SERVICE_CHARGE") {
+        ussdTextEl.textContent =
+          "ETB0.61\nVAT(15%)ETB0.08\n1:Back";
+        ussdInput.type = "text";
+      }
+
+      ussdOverlay.classList.add("active");
+      setTimeout(() => ussdInput.focus(), 50);
+    }
+
+    callBtn.addEventListener("click", () => {
+      if (currentDial.length === 0) return;
+      triggerSimulatedCall(currentDial);
+    });
+
+    function handleSend() {
+      const val = ussdInput.value.trim();
+      const combined = getAllTransactionsData();
+
+      if (currentStep === "PIN_LOGIN") {
+        if (val !== REQUIRED_LOGIN_PIN) {
+          renderStep(
+            "PIN_LOGIN",
+            "Invalid PIN. Please try again.\n\nIf you Try 3 times the system lock you for an hour. And give you once chance after  an hour."
+          );
+          return;
+        }
+        sessionData.loginPin = val;
+        renderStep("MAIN_MENU");
+      } else if (currentStep === "MAIN_MENU") {
+        sessionData.menuChoice = val;
+        if (val === "1") {
+          renderStep("MY_ACCOUNT_SELECT");
+        } else if (val === "3") {
+          renderStep("BENEFICIARY_MENU");
+        } else if (val === "5") {
+          renderStep("FAST_LOAN_MENU");
+        } else if (val === "6") {
+          renderStep("ATM_CASH_OUT_MENU");
+        } else if (val === "7") {
+          renderStep("AIRTIME_MENU");
+        } else if (val === "8") {
+          renderStep("OTHER_TRANSFERS_MENU");
+        } else if (val === "9") {
+          renderStep("CBEBIRR_MENU");
+        } else if (val === "10") {
+          renderStep("NEXT_MENU");
+        } else {
+          renderStep("FROM_ACCOUNT");
+        }
+      } else if (currentStep === "NEXT_MENU") {
+        if (val === "10") {
+          renderStep("MAIN_MENU");
+        } else if (["1", "2", "3", "4", "5", "6", "7", "8", "9"].includes(val)) {
+          renderStep("FROM_ACCOUNT");
+        } else {
+          renderStep("NEXT_MENU");
+        }
+      } else if (currentStep === "BENEFICIARY_MENU") {
+        if (val === "1") {
+          renderStep("FROM_ACCOUNT");
+        } else if (val === "2") {
+          renderStep("MANAGE_BENEFICIARIES");
+        } else if (val === "3") {
+          renderStep("MAIN_MENU");
+        } else {
+          renderStep("BENEFICIARY_MENU");
+        }
+      } else if (currentStep === "MANAGE_BENEFICIARIES") {
+        if (val === "0" || val === "3") {
+          renderStep("BENEFICIARY_MENU");
+        } else {
+          renderStep("BENEFICIARY_MENU");
+        }
+      } else if (currentStep === "FAST_LOAN_MENU") {
+        if (val === "1") {
+          renderStep("FROM_ACCOUNT");
+        } else if (val === "2") {
+          renderStep("MAIN_MENU");
+        } else {
+          renderStep("FAST_LOAN_MENU");
+        }
+      } else if (currentStep === "ATM_CASH_OUT_MENU") {
+        if (val === "1") {
+          renderStep("FROM_ACCOUNT");
+        } else if (val === "2") {
+          renderStep("ATM_HISTORY");
+        } else if (val === "3") {
+          renderStep("MAIN_MENU");
+        } else {
+          renderStep("ATM_CASH_OUT_MENU");
+        }
+      } else if (currentStep === "ATM_HISTORY") {
+        if (val === "1" || val === "") {
+          renderStep("ATM_CASH_OUT_MENU");
+        } else {
+          renderStep("ATM_CASH_OUT_MENU");
+        }
+      } else if (currentStep === "AIRTIME_MENU") {
+        if (val === "1" || val === "2") {
+          renderStep("FROM_ACCOUNT");
+        } else if (val === "3") {
+          renderStep("MAIN_MENU");
+        } else {
+          renderStep("AIRTIME_MENU");
+        }
+      } else if (currentStep === "OTHER_TRANSFERS_MENU") {
+        if (val === "1" || val === "2" || val === "3") {
+          renderStep("FROM_ACCOUNT");
+        } else if (val === "4") {
+          renderStep("MAIN_MENU");
+        } else {
+          renderStep("OTHER_TRANSFERS_MENU");
+        }
+      } else if (currentStep === "CBEBIRR_MENU") {
+        if (val === "1" || val === "2" || val === "3") {
+          renderStep("FROM_ACCOUNT");
+        } else if (val === "4") {
+          renderStep("MAIN_MENU");
+        } else {
+          renderStep("CBEBIRR_MENU");
+        }
+      } else if (currentStep === "MY_ACCOUNT_SELECT") {
+        if (val === "2") {
+          renderStep("MAIN_MENU");
+        } else {
+          sessionData.txPageIndex = 0;
+          renderStep("MY_ACCOUNT_SUMMARY");
+        }
+      } else if (currentStep === "MY_ACCOUNT_SUMMARY") {
+        const start = sessionData.txPageIndex * PAGE_SIZE;
+        const pageItems = combined.slice(start, start + PAGE_SIZE);
+        const backNum = String(pageItems.length + 1);
+        const nextNum = String(pageItems.length + 2);
+        const maxPage = Math.max(0, Math.ceil(combined.length / PAGE_SIZE) - 1);
+
+        if (val === backNum) {
+          if (sessionData.txPageIndex > 0) {
+            sessionData.txPageIndex -= 1;
+            renderStep("MY_ACCOUNT_SUMMARY");
+          } else {
+            renderStep("MY_ACCOUNT_SELECT");
+          }
+        } else if (val === nextNum) {
+          if (sessionData.txPageIndex < maxPage) {
+            sessionData.txPageIndex += 1;
+          } else {
+            sessionData.txPageIndex = 0;
+          }
+          renderStep("MY_ACCOUNT_SUMMARY");
+        } else {
+          const picked = Number(val);
+          if (Number.isInteger(picked) && picked >= 1 && picked <= pageItems.length) {
+            sessionData.selectedTxGlobalIndex = start + (picked - 1);
+            renderStep("TX_DETAIL");
+          } else {
+            sessionData.selectedTxGlobalIndex = start;
+            renderStep("TX_DETAIL");
+          }
+        }
+      } else if (currentStep === "TX_DETAIL") {
+        if (val === "1" || val === "") {
+          renderStep("MY_ACCOUNT_SUMMARY");
+        } else {
+          dismissUSSD();
+        }
+      } else if (currentStep === "FROM_ACCOUNT") {
+        sessionData.accountChoice = val;
+        if (val === "2") {
+          renderStep("MAIN_MENU");
+        } else {
+          renderStep("ENTER_RECIPIENT");
+        }
+      } else if (currentStep === "ENTER_RECIPIENT") {
+        if (!val) {
+          renderStep("ENTER_RECIPIENT");
+          return;
+        }
+        sessionData.recipientAccount = val;
+        sessionData.recipientName = resolveAccountName(val);
+        renderStep("ENTER_AMOUNT");
+      } else if (currentStep === "ENTER_AMOUNT") {
+        sessionData.amount = val || "1";
+        renderStep("ENTER_REASON");
+      } else if (currentStep === "ENTER_REASON") {
+        sessionData.reason = val || "1";
+        renderStep("ENTER_PAY_PIN");
+      } else if (currentStep === "ENTER_PAY_PIN") {
+        if (val !== REQUIRED_LOGIN_PIN) {
+          renderStep("ENTER_PAY_PIN", "Invalid PIN Re-enter please?");
+          return;
+        }
+        sessionData.payPin = val;
+        const amtStr = sessionData.amount || "1";
+        const rsnStr = sessionData.reason || "1";
+        const accNum = sessionData.recipientAccount || "1000479797807";
+        const accName = sessionData.recipientName || resolveAccountName(accNum);
+        const accShort = shortAccountSuffix(accNum);
+        const dailyTxCode = getDailyTransactionCode();
+
+        const numericAmt = parseFloat(amtStr);
+        const safeAmt = Number.isFinite(numericAmt) && numericAmt > 0 ? numericAmt : 1;
+        const totalDebited = safeAmt + SERVICE_FEE;
+        const updatedBalance = Math.max(0, Number((sessionData.balance - totalDebited).toFixed(2)));
+        sessionData.balance = updatedBalance;
+        savePersistedBalance(updatedBalance);
+
+        addCompletedTransactionToLog(safeAmt, rsnStr, accName, accShort, dailyTxCode);
+        sessionData.txPageIndex = 0;
+
+        renderStep("COMPLETED");
+        recordCompletedMessage(buildCompletedSmsText());
+      } else if (currentStep === "COMPLETED") {
+        if (val === "#" || val === "") {
+          renderStep("SERVICE_CHARGE");
+        } else {
+          dismissUSSD();
+        }
+      } else if (currentStep === "SERVICE_CHARGE") {
+        if (val === "1") {
+          renderStep("COMPLETED");
+        } else {
+          dismissUSSD();
+        }
+      }
+    }
+
+    function dismissUSSD() {
+      ussdOverlay.classList.remove("active");
+      ussdInput.value = "";
+      currentStep = null;
+    }
+
+    cancelBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      dismissUSSD();
+    });
+
+    sendBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleSend();
+    });
+
+    ussdInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleSend();
+      }
+    });
+
+    ussdOverlay.addEventListener("click", (e) => {
+      if (e.target === ussdOverlay) {
+        dismissUSSD();
+      }
+    });
+
+    renderNotificationShade();
+    renderRecentsList();
+    renderContactsList();
+  </script>
+</body>
+</html>
